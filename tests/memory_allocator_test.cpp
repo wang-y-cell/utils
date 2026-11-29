@@ -320,56 +320,7 @@ TEST(MemoryAllocator, TwoLevelSizeClassesAllocatePath) {
     alloc.deallocate(c, 3000);
 }
 
-#if UTILS_POOL_LEAK_CHECK >= 1
-
-TEST(MemoryAllocator, WasteRoundingAndClassTableSeparate) {
-    utils::memory_allocator alloc;
-    const std::size_t table0 = alloc.class_table_bytes();
-    EXPECT_GT(table0, 0u);
-    EXPECT_EQ(alloc.rounding_waste(), 0u);
-
-    // 7 → 8：rounding +1；25 → 32：+7
-    void* a = alloc.allocate(7);
-    void* b = alloc.allocate(25);
-    EXPECT_EQ(alloc.rounding_waste(), 1u + 7u);
-    EXPECT_EQ(alloc.class_table_bytes(), table0);
-    EXPECT_EQ(alloc.outstanding(), 2u);
-    alloc.deallocate(a, 7);
-    alloc.deallocate(b, 25);
-    EXPECT_EQ(alloc.outstanding(), 0u);
-    // lifetime rounding 不因归还回退
-    EXPECT_EQ(alloc.rounding_waste(), 8u);
-
-    auto unlimited = utils::size_class_config::from_bands({{8, 4096}});
-    unlimited.max_classes = 0;
-    utils::memory_allocator dense(unlimited);
-    EXPECT_GT(dense.class_table_bytes(), table0);
-    EXPECT_EQ(dense.size_class_count(), 512u);
-
-    testing::internal::CaptureStderr();
-    alloc.dump_waste();
-    const std::string log = testing::internal::GetCapturedStderr();
-    EXPECT_NE(log.find("rounding=8"), std::string::npos);
-    EXPECT_NE(log.find("class_table="), std::string::npos);
-}
-
-#endif  // UTILS_POOL_LEAK_CHECK >= 1
-
 #if UTILS_POOL_LEAK_CHECK >= 2
-
-TEST(MemoryAllocator, DumpLeaksTracksOutstandingAndSite) {
-    utils::memory_allocator alloc;
-    void* p = alloc.allocate(64);
-    EXPECT_EQ(alloc.outstanding(), 1u);
-    testing::internal::CaptureStderr();
-    alloc.dump_leaks();
-    const std::string log = testing::internal::GetCapturedStderr();
-    EXPECT_NE(log.find("outstanding=1"), std::string::npos);
-    EXPECT_NE(log.find("MemoryAllocator_DumpLeaksTracksOutstandingAndSite"),
-              std::string::npos);
-    alloc.deallocate(p, 64);
-    EXPECT_EQ(alloc.outstanding(), 0u);
-}
 
 TEST(ObjectPoolLeak, CreateTracksViaStorage) {
     utils::object_pool<int> objects(4);

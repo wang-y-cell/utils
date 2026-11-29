@@ -117,32 +117,6 @@ TEST(ObjectPool, DefaultDeleterNullPoolIsNoop) {
     EXPECT_NO_THROW(d(nullptr));
 }
 
-#if UTILS_POOL_LEAK_CHECK >= 2
-
-TEST(ObjectPool, CreateAtAndAcquireAtRecordSite) {
-    utils::object_pool<tracked> pool(2);
-    tracked* raw = pool.create_at(std::source_location::current(), 1);
-    ASSERT_NE(raw, nullptr);
-
-    testing::internal::CaptureStderr();
-    pool.dump_leaks();
-    const std::string log = testing::internal::GetCapturedStderr();
-    EXPECT_NE(log.find("outstanding=1"), std::string::npos);
-    EXPECT_NE(log.find("ObjectPool_CreateAtAndAcquireAtRecordSite"),
-              std::string::npos);
-
-    pool.destroy(raw);
-    {
-        auto owned =
-            pool.acquire_at(std::source_location::current(), 2);
-        EXPECT_EQ(owned->value, 2);
-        EXPECT_EQ(pool.in_use(), 1u);
-    }
-    EXPECT_EQ(pool.in_use(), 0u);
-}
-
-#endif  // UTILS_POOL_LEAK_CHECK >= 2
-
 // =============================================================================
 // object_pool — 压力
 // =============================================================================

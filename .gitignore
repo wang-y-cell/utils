@@ -12,3 +12,8 @@ libpath/
 *.obj
 memory_pool_计划.md
 Inc/
+
+
+.clangd
+
+CMakePresets.json

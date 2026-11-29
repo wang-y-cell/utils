@@ -1,6 +1,6 @@
 #include "concurrency/adapters.h"
 #include "memory/memory.h"
-#include "utils/utils.h"
+#include "utils.h"
 
 #include <atomic>
 #include <chrono>

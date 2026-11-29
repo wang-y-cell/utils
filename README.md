@@ -1,6 +1,6 @@
 # utils
 
-C++20 **header-only** 工具库，面向日常业务里的并发、错误处理与内存热点路径。无强制第三方运行时依赖（测试使用 vendored GoogleTest）。
+C++20 **header-only** 工具库，面向日常业务里的并发、错误处理与内存热点路径。无强制第三方运行时依赖（测试依赖 GoogleTest：系统包 / `third_party/googletest` / 自动下载，三选一）。
 
 三大主题：
 
@@ -13,7 +13,7 @@ C++20 **header-only** 工具库，面向日常业务里的并发、错误处理�
 设计取向：接口小、可按主题单独 include；内存池默认无锁（调用方保证线程边界），并提供可关掉的泄漏 / 浪费诊断档。
 
 ```cpp
-#include "utils/utils.h"                 // 三主题一并引入
+#include "utils.h"                       // 三主题一并引入（库的 include 根是 utils/）
 // 或按需：
 #include "concurrency/concurrency.h"
 #include "reliability/reliability.h"

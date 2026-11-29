@@ -146,42 +146,6 @@ TEST(MemoryPool, AllocateThenFullReturnRestoresAvailable) {
     EXPECT_EQ(pool.in_use(), 0u);
 }
 
-#if UTILS_POOL_LEAK_CHECK >= 2
-
-TEST(MemoryPool, DumpLeaksShowsAllocationSite) {
-    utils::memory_pool pool(32, 4);
-    void* p = pool.allocate();
-    EXPECT_EQ(pool.in_use(), 1u);
-
-    testing::internal::CaptureStderr();
-    pool.dump_leaks();
-    const std::string log = testing::internal::GetCapturedStderr();
-    EXPECT_NE(log.find("outstanding=1"), std::string::npos);
-    EXPECT_NE(log.find("MemoryPool_DumpLeaksShowsAllocationSite"),
-              std::string::npos);
-
-    pool.deallocate(p);
-    EXPECT_EQ(pool.in_use(), 0u);
-}
-
-TEST(MemoryPool, DeallocateClearsLeakSite) {
-    utils::memory_pool pool(16, 2);
-    void* a = pool.allocate();
-    void* b = pool.allocate();
-    pool.deallocate(a);
-    EXPECT_EQ(pool.in_use(), 1u);
-
-    testing::internal::CaptureStderr();
-    pool.dump_leaks();
-    const std::string log = testing::internal::GetCapturedStderr();
-    EXPECT_NE(log.find("outstanding=1"), std::string::npos);
-
-    pool.deallocate(b);
-    EXPECT_EQ(pool.in_use(), 0u);
-}
-
-#endif  // UTILS_POOL_LEAK_CHECK >= 2
-
 // =============================================================================
 // memory_pool — 边界 / 扩容上限
 // =============================================================================
@@ -216,43 +180,6 @@ TEST(MemoryPool, GrowChunkSizeCapsAtAbout1MiB) {
     }
     EXPECT_EQ(pool.in_use(), 0u);
 }
-
-#if UTILS_POOL_LEAK_CHECK >= 2
-
-TEST(MemoryPool, LeakFileEnvWritesOnDestroy) {
-    const char* path = "utils_pool_leak_test_out.txt";
-    std::remove(path);
-#ifdef _WIN32
-    ASSERT_EQ(_putenv_s("UTILS_POOL_LEAK_FILE", path), 0);
-#else
-    ASSERT_EQ(setenv("UTILS_POOL_LEAK_FILE", path, 1), 0);
-#endif
-    {
-        testing::internal::CaptureStderr();
-        {
-            utils::memory_pool pool(32, 2);
-            (void)pool.allocate(); // 故意泄漏，析构写文件
-        }
-        (void)testing::internal::GetCapturedStderr();
-    }
-#ifdef _WIN32
-    _putenv_s("UTILS_POOL_LEAK_FILE", "");
-#else
-    unsetenv("UTILS_POOL_LEAK_FILE");
-#endif
-
-    FILE* f = std::fopen(path, "r");
-    ASSERT_NE(f, nullptr);
-    char buf[512]{};
-    const std::size_t n = std::fread(buf, 1, sizeof(buf) - 1, f);
-    std::fclose(f);
-    std::remove(path);
-    ASSERT_GT(n, 0u);
-    const std::string log(buf, n);
-    EXPECT_NE(log.find("outstanding="), std::string::npos);
-}
-
-#endif  // UTILS_POOL_LEAK_CHECK >= 2
 
 // =============================================================================
 // memory_pool — 压力

@@ -3,20 +3,17 @@
 /**
  * utils 伞头 — 三主题一键引入
  *
- *   #include "utils/utils.h"
+ *   #include "utils.h"
  *
- * 主题目录：
- *   concurrency/  — 并发与事件（signal、thread_pool、channel、executor）
- *   reliability/  — 可靠性与错误（result、retry、deadline）
- *   memory/       — 内存管理（memory_pool、memory_allocator、typed_alloc、object_pool）
+ * 库的 include 根是 utils/，所以主题头按 "主题/文件" 引入：
+ *   #include "concurrency/concurrency.h"   // 仅并发主题
+ *   #include "reliability/reliability.h"   // 仅可靠性主题
+ *   #include "memory/memory.h"              // 仅内存主题
  *
  * 按需另含：
- *   #include "concurrency/concurrency.h"          // 仅并发主题
- *   #include "concurrency/adapters.h"    // thread_pool / event_loop 适配
+ *   #include "concurrency/adapters.h"      // thread_pool / event_loop 适配
  *   #include "concurrency/signal_and_slots.h"
- *   #include "Tools/runtime_test.h"               // 微基准计时（bench::time_us 等）
- *
- * 文档：docs/README.md
+ *   #include "Tools/runtime_test.h"         // 微基准计时（库目录之外，需额外 include 仓库根）
  */
 
 #include "concurrency/concurrency.h"

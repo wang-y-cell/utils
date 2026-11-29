@@ -1,0 +1,6 @@
+# .editorconfig 示例
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
