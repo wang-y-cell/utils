@@ -20,7 +20,7 @@ using utils::bench::print_title;
 using utils::bench::time_us;
 using utils::connection_type;
 using utils::scoped_connection;
-using utils::slots_t;
+
 using utils::thread;
 
 namespace {
@@ -29,15 +29,13 @@ constexpr int N = 200000;
 
 class counter {
 public:
-    slots_t<> on_hit() {
+    void on_hit() {
         ++hits;
-        return {};
     }
 
-    slots_t<> on_hit_arg(int v) {
+    void on_hit_arg(int v) {
         hits += v;
         escape(&hits);
-        return {};
     }
 
     void hit_direct() {

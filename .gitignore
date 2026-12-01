@@ -17,3 +17,4 @@ Inc/
 .clangd
 
 CMakePresets.json
+rebuild.md

@@ -31,25 +31,22 @@ public:
 
     void set_hits(std::atomic<int> *hits) { hits_ = hits; }
 
-    slots_t<> on_update_ui() {
+    void on_update_ui() {
         std::cout << "[" << name_ << "] UI refresh @ "
                   << std::this_thread::get_id() << "\n";
-        return {};
     }
 
-    slots_t<> on_update_ui_double(const std::string &event_type) {
+    void on_update_ui_double(const std::string &event_type) {
         std::cout << "[" << name_ << "] double(" << event_type << ") @ "
                   << std::this_thread::get_id() << "\n";
-        return {};
     }
 
-    slots_t<> on_hit() {
+    void on_hit() {
         if (hits_)
             hits_->fetch_add(1);
-        return {};
     }
 
-    slots_t<int> on_name_len() { return static_cast<int>(name_.size()); }
+    int on_name_len() { return static_cast<int>(name_.size()); }
 
 private:
     std::string name_;

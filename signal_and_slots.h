@@ -16,7 +16,7 @@
  *     无裸指针 forever-token
  *   - 必须用自由函数 utils::connect(...)；signal::connect 为 private
  *   - 亲和表 unordered_map：receiver → (method_key → thread*)；
- *     method_key = type_index + PMF 字节；connect(..., thread*) 写入；
+ *     method_key = 类型令牌 + PMF 字节；connect(..., thread*) 写入；
  *     invoke / 无显式 thread* 的 connect 查表；sptr 绑定存 wptr 并在 find 时校验
  *   - 每条连接在 connect 时固定目标 thread*（entry._target）；emit 的
  *     Queued / Auto / BlockingQueued 投递到该 thread 的 loop
@@ -26,7 +26,7 @@
  *
  * 能力：
  *   - connection_type: Direct / Queued / BlockingQueued / Automatic
- *   - 成员槽须返回 slots_t / slots_t<T>；lambda connect 不要求 slots_t
+ *   - 成员槽可以是任意成员函数（返回类型不限，含 noexcept / const）；lambda 同样可用
  *   - unique_connection：同一接收者 + 同一成员槽只连一次（lambda 不做 unique）
  *   - signal 公开：ctor / dtor / emit / operator() / block_signals /
  *     signals_blocked / disconnect(connection&|sptr|wptr) / disconnect_all
@@ -67,8 +67,6 @@
 #include <thread>
 #include <tuple>
 #include <type_traits>
-#include <typeindex>
-#include <typeinfo>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -90,39 +88,6 @@ enum class connection_type {
 };
 
 inline constexpr bool unique_connection = true;
-
-/**
- * @brief 槽函数返回类型：标记「这是槽」，需要时带一个值。
- * @note connect / emit 丢弃返回值；只有 invoke 会 get()。
- */
-template <class T = void> class slots_t {
-	T value_{};
-
-public:
-	slots_t() = default;
-	slots_t(const slots_t &) = default;
-	slots_t(slots_t &&) = default;
-	slots_t &operator=(const slots_t &) = default;
-	slots_t &operator=(slots_t &&) = default;
-	operator T() const noexcept(std::is_nothrow_copy_constructible_v<T>) {
-		return value_;
-	}
-
-	template <class U,
-		std::enable_if_t<!std::is_same_v<std::decay_t<U>, slots_t> &&
-							 std::is_constructible_v<T, U>,
-			int> = 0>
-	slots_t(U &&v) : value_(std::forward<U>(v)) {}
-
-	T &get() & noexcept { return value_; }
-	const T &get() const & noexcept { return value_; }
-	T get() && noexcept { return std::move(value_); }
-};
-
-template <> class slots_t<void> {
-public:
-	slots_t() = default;
-};
 
 class event_loop;
 class thread;
@@ -149,10 +114,17 @@ struct event_loop_pump_scope {
 	event_loop_pump_scope &operator=(const event_loop_pump_scope &) = delete;
 };
 
+/// RTTI-free 类型令牌：每个 M 一个唯一对象，取地址即类型 ID。
+/// inline 变量语义保证同一程序内跨 TU 地址唯一，无需 typeid / type_info。
+template <class M> struct type_token { static constexpr char id = 0; };
+template <class M> inline const void *type_id_of() noexcept {
+	return &type_token<M>::id;
+}
+
 /// 亲和表：(receiver → (method_key → value))，unordered_map
-/// method_key = type_index(M) + PMF 字节；find 时校验 weak 寿命。
+/// method_key = 类型令牌(M) + PMF 字节；find 时校验 weak 寿命。
 struct method_key {
-	std::type_index type{typeid(void)}; // 成员函数指针的类型
+	const void *type = nullptr; // 类型令牌（无需 RTTI）
 	std::array<unsigned char, 32> bytes{}; // 成员函数转换成一段原始字节
 	std::uint8_t size = 0;
 
@@ -165,7 +137,7 @@ struct method_key {
 ///哈希函数,通过一个method_key获得一个哈希值
 struct method_key_hash {
 	std::size_t operator()(const method_key &k) const noexcept {
-		std::size_t h = k.type.hash_code(); //只标识成员函数指针的类型,不表示哪个成员函数
+		std::size_t h = std::hash<const void *>{}(k.type); //以类型令牌地址为哈希基准
 		//0x9e3779b9u（黄金比例的倒数）
 		for(std::uint8_t i = 0; i < k.size; i++) {
 			h ^= static_cast<std::size_t>(k.bytes[i]) + 0x9e3779b9u + (h << 6) + (h >> 2);
@@ -203,7 +175,7 @@ method_key make_method_key(M method) {
 	static_assert(std::is_member_function_pointer_v<M>); //必须是成员函数
 	static_assert(sizeof(M) <= 32); //成员函数大小不能超过32字节
 	method_key k;
-	k.type = std::type_index(typeid(M));
+	k.type = type_id_of<M>();
 	//将这个函数的地址强制转换成一段原始字节,大小刚好是M字节的大小
 	std::memcpy(k.bytes.data(), &method, sizeof(M));
 	k.size = static_cast<std::uint8_t>(sizeof(M)); // 设置成员内存字节大小
@@ -1030,36 +1002,19 @@ public:
 	void operator()(Args... args) const { emit(std::move(args)...); }
 
 private:
-	// ----- 成员槽：显式 thread* -----
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const sptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...), thread *target,
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
-		return connect_pmf_shared(receiver, method, target, type, unique, true);
-	}
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const sptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...) const, thread *target,
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
+	// ----- 成员槽：任意成员函数；显式 thread* 固定亲和 -----
+	template <typename Recv, typename Method>
+		requires std::is_member_function_pointer_v<Method>
+	connection connect(const sptr<Recv> &receiver, Method method, thread *target,
+		connection_type type = connection_type::automatic, bool unique = false) {
 		return connect_pmf_shared(receiver, method, target, type, unique, true);
 	}
 
 	// ----- 成员槽：查亲和表 -----
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const sptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...),
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
-		thread *target = find_slot_affinity(receiver, method);
-		return connect_pmf_shared(receiver, method, target, type, unique, false);
-	}
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const sptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...) const,
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
+	template <typename Recv, typename Method>
+		requires std::is_member_function_pointer_v<Method>
+	connection connect(const sptr<Recv> &receiver, Method method,
+		connection_type type = connection_type::automatic, bool unique = false) {
 		thread *target = find_slot_affinity(receiver, method);
 		return connect_pmf_shared(receiver, method, target, type, unique, false);
 	}
@@ -1103,38 +1058,21 @@ private:
 		return connect(receiver, std::forward<F>(func), nullptr, type, unique);
 	}
 
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const wptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...), thread *target,
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
+	template <typename Recv, typename Method>
+		requires std::is_member_function_pointer_v<Method>
+	connection connect(const wptr<Recv> &receiver, Method method, thread *target,
+		connection_type type = connection_type::automatic, bool unique = false) {
 		auto locked = receiver.lock();
 		return connect(locked, method, target, type, unique);
 	}
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const wptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...) const, thread *target,
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
-		auto locked = receiver.lock();
-		return connect(locked, method, target, type, unique);
-	}
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const wptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...),
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
+	template <typename Recv, typename Method>
+		requires std::is_member_function_pointer_v<Method>
+	connection connect(const wptr<Recv> &receiver, Method method,
+		connection_type type = connection_type::automatic, bool unique = false) {
 		auto locked = receiver.lock();
 		return connect(locked, method, type, unique);
 	}
-	template <typename Recv, typename SlotClass, typename R, typename... SlotArgs>
-	connection connect(const wptr<Recv> &receiver,
-		slots_t<R> (SlotClass::*method)(SlotArgs...) const,
-		connection_type type = connection_type::automatic,
-		bool unique = false) {
-		auto locked = receiver.lock();
-		return connect(locked, method, type, unique);
-	}
+
 	template <typename Recv, typename F,
 		std::enable_if_t<
 			std::is_invocable_v<std::decay_t<F> &, const Args &...> &&
@@ -1217,7 +1155,7 @@ private:
 
 	struct slot_key {
 		void *receiver = nullptr;
-		const std::type_info *pmf_type = nullptr;
+		const void *pmf_type = nullptr;
 		std::shared_ptr<void> pmf;
 		bool (*equal)(const void *, const void *) = nullptr;
 
@@ -1286,7 +1224,7 @@ private:
 	static slot_key make_pmf_key(void *receiver, M method) {
 		slot_key key;
 		key.receiver = receiver;
-		key.pmf_type = &typeid(M);
+		key.pmf_type = detail::type_id_of<M>();
 		key.pmf = std::make_shared<M>(method);
 		key.equal = [](const void *a, const void *b) {
 			return *static_cast<const M *>(a) == *static_cast<const M *>(b);
@@ -1359,18 +1297,6 @@ private:
 // =============================================================================
 namespace detail {
 
-template <class M> struct slot_pmf_traits {};
-
-template <class C, class R, class... A>
-struct slot_pmf_traits<slots_t<R> (C::*)(A...)> {
-	using value_type = R;
-};
-
-template <class C, class R, class... A>
-struct slot_pmf_traits<slots_t<R> (C::*)(A...) const> {
-	using value_type = R;
-};
-
 struct invoke_route {
 	bool use_direct = false;
 	bool use_blocking = false;
@@ -1421,10 +1347,10 @@ inline invoke_route resolve_invoke_route(thread *target, connection_type type) {
 }
 
 template <class Recv, class Method, class... Args>
-result<typename slot_pmf_traits<Method>::value_type>
+result<std::invoke_result_t<Method, Recv &, Args...>>
 invoke_slot(const sptr<Recv> &receiver, Method method, thread *target,
 	connection_type type, Args &&...args) {
-	using R = typename slot_pmf_traits<Method>::value_type;
+	using R = std::invoke_result_t<Method, Recv &, Args...>;
 	if (!receiver || !method)
 		return err(std::errc::invalid_argument);
 
@@ -1442,7 +1368,7 @@ invoke_slot(const sptr<Recv> &receiver, Method method, thread *target,
 			((*locked).*method)(std::forward<Args>(args)...);
 			return {};
 		} else {
-			return ((*locked).*method)(std::forward<Args>(args)...).get();
+			return ((*locked).*method)(std::forward<Args>(args)...);
 		}
 	};
 
@@ -1475,8 +1401,7 @@ invoke_slot(const sptr<Recv> &receiver, Method method, thread *target,
 				*out = std::apply(
 					[&](auto &&...a) {
 						return ((*locked).*method)(
-							std::forward<decltype(a)>(a)...)
-							.get();
+							std::forward<decltype(a)>(a)...);
 					},
 					std::move(bound_args));
 			}
@@ -1546,102 +1471,60 @@ invoke_callable(thread *target, connection_type type, F &&fn, Args &&...args) {
 
 } // namespace detail
 
-// ----- 成员槽 invoke：显式 thread* -----
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const sptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...), thread *target, connection_type type,
-	SlotArgs... args) {
-	return detail::invoke_slot(receiver, method, target, type,
-		std::forward<SlotArgs>(args)...);
-}
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const sptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...) const, thread *target,
-	connection_type type, SlotArgs... args) {
+// ----- 成员槽 invoke：任意成员函数（返回类型由 invoke_result_t 推出）-----
+template <class Recv, class Method, class... SlotArgs>
+	requires std::is_member_function_pointer_v<Method>
+auto invoke(const sptr<Recv> &receiver, Method method, thread *target,
+	connection_type type, SlotArgs &&...args)
+	-> result<std::invoke_result_t<Method, Recv &, SlotArgs...>> {
 	return detail::invoke_slot(receiver, method, target, type,
 		std::forward<SlotArgs>(args)...);
 }
 
-// ----- 成员槽 invoke：查亲和表 -----
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const sptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...), connection_type type,
-	SlotArgs... args) {
-	thread *target = find_slot_affinity(receiver, method);
-	return detail::invoke_slot(receiver, method, target, type,
-		std::forward<SlotArgs>(args)...);
-}
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const sptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...) const, connection_type type,
-	SlotArgs... args) {
-	thread *target = find_slot_affinity(receiver, method);
-	return detail::invoke_slot(receiver, method, target, type,
+template <class Recv, class Method, class... SlotArgs>
+	requires std::is_member_function_pointer_v<Method>
+auto invoke(const sptr<Recv> &receiver, Method method, connection_type type,
+	SlotArgs &&...args)
+	-> result<std::invoke_result_t<Method, Recv &, SlotArgs...>> {
+	return invoke(receiver, method, find_slot_affinity(receiver, method), type,
 		std::forward<SlotArgs>(args)...);
 }
 
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const sptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...), SlotArgs... args) {
-	return invoke(receiver, method, connection_type::automatic,
-		std::forward<SlotArgs>(args)...);
-}
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const sptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...) const, SlotArgs... args) {
+template <class Recv, class Method, class... SlotArgs>
+	requires std::is_member_function_pointer_v<Method>
+auto invoke(const sptr<Recv> &receiver, Method method, SlotArgs &&...args)
+	-> result<std::invoke_result_t<Method, Recv &, SlotArgs...>> {
 	return invoke(receiver, method, connection_type::automatic,
 		std::forward<SlotArgs>(args)...);
 }
 
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const wptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...), thread *target, connection_type type,
-	SlotArgs... args) {
+template <class Recv, class Method, class... SlotArgs>
+	requires std::is_member_function_pointer_v<Method>
+auto invoke(const wptr<Recv> &receiver, Method method, thread *target,
+	connection_type type, SlotArgs &&...args)
+	-> result<std::invoke_result_t<Method, Recv &, SlotArgs...>> {
 	auto locked = receiver.lock();
 	if (!locked)
 		return err(std::errc::owner_dead);
 	return invoke(locked, method, target, type,
 		std::forward<SlotArgs>(args)...);
 }
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const wptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...) const, thread *target,
-	connection_type type, SlotArgs... args) {
-	auto locked = receiver.lock();
-	if (!locked)
-		return err(std::errc::owner_dead);
-	return invoke(locked, method, target, type,
-		std::forward<SlotArgs>(args)...);
-}
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const wptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...), connection_type type,
-	SlotArgs... args) {
+
+template <class Recv, class Method, class... SlotArgs>
+	requires std::is_member_function_pointer_v<Method>
+auto invoke(const wptr<Recv> &receiver, Method method, connection_type type,
+	SlotArgs &&...args)
+	-> result<std::invoke_result_t<Method, Recv &, SlotArgs...>> {
 	auto locked = receiver.lock();
 	if (!locked)
 		return err(std::errc::owner_dead);
 	return invoke(locked, method, type, std::forward<SlotArgs>(args)...);
 }
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const wptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...) const, connection_type type,
-	SlotArgs... args) {
-	auto locked = receiver.lock();
-	if (!locked)
-		return err(std::errc::owner_dead);
-	return invoke(locked, method, type, std::forward<SlotArgs>(args)...);
-}
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const wptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...), SlotArgs... args) {
-	auto locked = receiver.lock();
-	if (!locked)
-		return err(std::errc::owner_dead);
-	return invoke(locked, method, std::forward<SlotArgs>(args)...);
-}
-template <class Recv, class C, class R, class... SlotArgs>
-result<R> invoke(const wptr<Recv> &receiver,
-	slots_t<R> (C::*method)(SlotArgs...) const, SlotArgs... args) {
+
+template <class Recv, class Method, class... SlotArgs>
+	requires std::is_member_function_pointer_v<Method>
+auto invoke(const wptr<Recv> &receiver, Method method, SlotArgs &&...args)
+	-> result<std::invoke_result_t<Method, Recv &, SlotArgs...>> {
 	auto locked = receiver.lock();
 	if (!locked)
 		return err(std::errc::owner_dead);
@@ -1686,76 +1569,36 @@ inline void invoke(thread *target, std::function<void()> fn,
 	}
 }
 
-/// @brief 连接信号和槽函数,将槽函数绑定到信号上,并返回一个连接对象
-/// @param signal_ 信号对象
-/// @param receiver 接收者对象
-/// @param method 槽函数
-/// @param target 目标线程
-/// @param type 连接类型
-/// @param unique 是否唯一
-/// @return 连接对象
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
+/// @brief 连接信号和槽函数；槽可以是任意成员函数（返回类型不限，含 noexcept / const）
+template <typename... Args, typename Recv, typename Method>
+	requires std::is_member_function_pointer_v<Method>
 connection connect(signal<Args...> &signal_, const sptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...), thread *target,
+	Method method, thread *target,
 	connection_type type = connection_type::automatic, bool unique = false) {
 	return detail::signal_connecter::connect(signal_, receiver, method, target,
 		type, unique);
 }
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
+template <typename... Args, typename Recv, typename Method>
+	requires std::is_member_function_pointer_v<Method>
 connection connect(signal<Args...> &signal_, const sptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...) const, thread *target,
-	connection_type type = connection_type::automatic, bool unique = false) {
-	return detail::signal_connecter::connect(signal_, receiver, method, target,
-		type, unique);
-}
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
-connection connect(signal<Args...> &signal_, const sptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...),
-	connection_type type = connection_type::automatic, bool unique = false) {
+	Method method, connection_type type = connection_type::automatic,
+	bool unique = false) {
 	return detail::signal_connecter::connect(signal_, receiver, method, type,
 		unique);
 }
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
-connection connect(signal<Args...> &signal_, const sptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...) const,
-	connection_type type = connection_type::automatic, bool unique = false) {
-	return detail::signal_connecter::connect(signal_, receiver, method, type,
-		unique);
-}
-
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
+template <typename... Args, typename Recv, typename Method>
+	requires std::is_member_function_pointer_v<Method>
 connection connect(signal<Args...> &signal_, const wptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...), thread *target,
+	Method method, thread *target,
 	connection_type type = connection_type::automatic, bool unique = false) {
 	return detail::signal_connecter::connect(signal_, receiver, method, target,
 		type, unique);
 }
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
+template <typename... Args, typename Recv, typename Method>
+	requires std::is_member_function_pointer_v<Method>
 connection connect(signal<Args...> &signal_, const wptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...) const, thread *target,
-	connection_type type = connection_type::automatic, bool unique = false) {
-	return detail::signal_connecter::connect(signal_, receiver, method, target,
-		type, unique);
-}
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
-connection connect(signal<Args...> &signal_, const wptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...),
-	connection_type type = connection_type::automatic, bool unique = false) {
-	return detail::signal_connecter::connect(signal_, receiver, method, type,
-		unique);
-}
-template <typename... Args, typename Recv, typename SlotClass, typename R,
-	typename... SlotArgs>
-connection connect(signal<Args...> &signal_, const wptr<Recv> &receiver,
-	slots_t<R> (SlotClass::*method)(SlotArgs...) const,
-	connection_type type = connection_type::automatic, bool unique = false) {
+	Method method, connection_type type = connection_type::automatic,
+	bool unique = false) {
 	return detail::signal_connecter::connect(signal_, receiver, method, type,
 		unique);
 }

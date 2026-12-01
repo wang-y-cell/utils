@@ -12,9 +12,6 @@ target_sources(utils INTERFACE
     concurrency/signal_and_slots.h
     concurrency/thread_pool.h
     concurrency/channel.h
-    concurrency/executor.h
-    concurrency/adapters.h
-    concurrency/detail/any_invocable.h
     reliability/reliability.h
     reliability/expected.h
     reliability/try.h

@@ -31,7 +31,7 @@ cmake --build build --target demo_retry
 7. [教程 D：stop_token 取消](#7-教程-dstop_token-取消)
 8. [教程 E：deadline 截断等待](#8-教程-edeadline-截断等待)
 9. [场景速查](#9-场景速查)
-10. [和线程池 / executor 怎么配合](#10-和线程池--executor-怎么配合)
+10. [和线程池怎么配合](#10-和线程池怎么配合)
 
 ---
 
@@ -217,7 +217,7 @@ auto r = retry(
 
 ---
 
-## 10. 和线程池 / executor 怎么配合
+## 10. 和线程池怎么配合
 
 `retry` **不**创建线程。常见拼法：
 
@@ -227,8 +227,6 @@ pool.add_task([&] {
     // 处理 r
 });
 ```
-
-或业务只依赖「在哪执行」时用 [executor](../concurrency/executor.md) 的 `post`。
 
 ---
 

@@ -9,7 +9,6 @@
 | 命名空间 | `utils` |
 | 伞头 | **未**收录于 `utils.h`，需单独 `#include` |
 | 可运行示例 | `demo/concurrency/thread_pool/demo.cpp`（目标：`demo_thread_pool`） |
-| 适配 | 可通过 [`executor`](./executor.md) 的 `thread_pool_executor` 使用 |
 
 ```bash
 cmake --build build --target demo_thread_pool
@@ -29,9 +28,8 @@ cmake --build build --target demo_thread_pool
 7. [教程 D：wait 与 shutdown](#7-教程-dwait-与-shutdown)
 8. [教程 E：resize 扩容与缩容](#8-教程-eresize-扩容与缩容)
 9. [教程 F：异常怎么走](#9-教程-f异常怎么走)
-10. [教程 G：和 executor 一起用](#10-教程-g和-executor-一起用)
-11. [场景速查](#11-场景速查)
-12. [实现取舍（简表）](#12-实现取舍简表)
+10. [场景速查](#10-场景速查)
+11. [实现取舍（简表）](#11-实现取舍简表)
 
 ---
 
@@ -64,7 +62,6 @@ cmake --build build --target demo_thread_pool
 | 等池子干完再往下走 | `wait()` |
 | 关掉池子 | `shutdown()` 或让析构自动关 |
 | 加减工人 | `resize(n)` |
-| 业务只依赖「在哪执行」 | `make_executor(pool)`（见 executor） |
 
 ---
 
@@ -345,26 +342,7 @@ pool.try_add_task([] {});     // false
 
 ---
 
-## 10. 教程 G：和 executor 一起用
-
-业务只依赖「把任务 post 出去」，后端可换成线程池：
-
-```cpp
-#include "concurrency/executor.h"
-#include "concurrency/adapters.h"
-#include "concurrency/thread_pool.h"
-
-thread_pool pool(4);
-auto ex = make_executor(pool);   // 不拥有 pool，注意生命周期
-ex.post([] { /* 进线程池 */ });
-```
-
-细节见 [`executor.md`](./executor.md)。  
-**Tip：** adapter 持有的是池的引用语义——`pool` 必须活得比 executor 久。
-
----
-
-## 11. 场景速查
+## 10. 场景速查
 
 | 我想… | 步骤 |
 |------|------|
@@ -374,12 +352,11 @@ ex.post([] { /* 进线程池 */ });
 | 阶段性栅栏 | D：`wait()` |
 | 进程退出干净关掉 | D：`shutdown(true)` 或依赖析构 |
 | 忙时加人、闲时减人 | E：`resize` |
-| 统一执行抽象 | G：`make_executor(pool)` |
 | 任务可取消 | 任务内自带 `stop_token`（池不内置） |
 
 ---
 
-## 12. 实现取舍（简表）
+## 11. 实现取舍（简表）
 
 | 点 | 行为 |
 |----|------|
@@ -396,4 +373,3 @@ ex.post([] { /* 进线程池 */ });
 - 实现：`concurrency/thread_pool.h`
 - 示例：`demo/concurrency/thread_pool/demo.cpp`
 - 测试：`tests/thread_pool_test.cpp`
-- 执行器适配：`concurrency/adapters.h`、[`executor.md`](./executor.md)

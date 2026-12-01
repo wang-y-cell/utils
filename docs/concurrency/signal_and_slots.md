@@ -71,7 +71,7 @@ sig.emit(...)
 | 你想… | 用 |
 |------|----|
 | 定义信号 | 成员 `signal<>` / `signal<Args...>`（无需绑 owner） |
-| 定义槽 | 成员返回 `slots_t` / `slots_t<T>`；或 lambda |
+| 定义槽 | 任意成员函数（返回类型不限）；或 lambda |
 | 接收者 | `auto w = std::make_shared<Window>();` |
 | 连接 | `connect(sig, w, &Window::on_x [, &worker] [, type])` |
 | 后台跑槽 | `thread worker; worker.start();` + connect 时传入 `&worker` |
@@ -95,8 +95,8 @@ template<class T> using wptr = std::weak_ptr<T>;
 | 操作 | 怎么写 | 说明 |
 |------|--------|------|
 | 声明信号 | `signal<> clicked;` / `signal<int> changed;` | 无需 `{this}` |
-| 成员槽 | `slots_t<> onClick();` / `slots_t<int> value();` | 成员槽**必须**返回 `slots_t` |
-| lambda 槽 | `connect(sig, sp, [](...){...});` | 不要求 `slots_t` |
+| 成员槽 | `void onClick();` / `int value();` | 任意成员函数都能当槽（含 `noexcept` / `const`） |
+| lambda 槽 | `connect(sig, sp, [](...){...});` | 同上，返回类型不限 |
 
 > 见 [教程 A](#4-教程-a同线程按钮与窗口)。
 
@@ -192,9 +192,8 @@ public:
 
 class Window {
 public:
-    slots_t<> on_click() {
+    void on_click() {
         // ...
-        return {};
     }
 };
 

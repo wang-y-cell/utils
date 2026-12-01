@@ -6,7 +6,7 @@ C++20 **header-only** 工具库，面向日常业务里的并发、错误处理�
 
 | 目录 | 内容 |
 |------|------|
-| `concurrency/` | 信号槽与事件循环、线程池、Channel、Executor |
+| `concurrency/` | 信号槽与事件循环、线程池、Channel |
 | `reliability/` | `result`返回值错误检查 / expected、Try 宏、重试、截止时间 |
 | `memory/` | 无锁固定块池、对象池, 多档调节,高档可检查内存使用情况,内存泄漏以及泄漏位置,低档无检查但效率客观, 灵活配置内存配置选择适合自己的内存区间|
 
@@ -33,7 +33,6 @@ C++20 **header-only** 工具库，面向日常业务里的并发、错误处理�
 - [安全的信号槽与事件循环](./docs/concurrency/signal_and_slots.md)
 - [线程池](./docs/concurrency/thread_pool.md)
 - [Channel](./docs/concurrency/channel.md)
-- [Executor](./docs/concurrency/executor.md)
 
 ### 可靠性与错误
 

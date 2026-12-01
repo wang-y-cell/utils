@@ -5,6 +5,7 @@ endif()
 
 find_package(GTest CONFIG QUIET)            # 1. 系统/包管理器
 if(TARGET GTest::gtest)
+  set_target_properties(GTest::gtest PROPERTIES IMPORTED_GLOBAL TRUE)
   return()
 endif()
 

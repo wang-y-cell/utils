@@ -11,7 +11,6 @@
  *   #include "memory/memory.h"              // 仅内存主题
  *
  * 按需另含：
- *   #include "concurrency/adapters.h"      // thread_pool / event_loop 适配
  *   #include "concurrency/signal_and_slots.h"
  *   #include "Tools/runtime_test.h"         // 微基准计时（库目录之外，需额外 include 仓库根）
  */

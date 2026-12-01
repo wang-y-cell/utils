@@ -257,7 +257,6 @@ while (auto v = results.recv()) {
 | 谁通知谁（对象、槽、线程亲和） | signal_and_slots |
 | 生产者 → 消费者的数据队列 | **channel** |
 | 一批可调用丢到后台跑 | thread_pool |
-| 「在哪执行」可替换 | executor |
 
 ---
 

@@ -8,7 +8,8 @@ add_executable(signal_tests
   fwd_test.cpp
   method_key_test.cpp
   affinity_test.cpp
-  event_loop_test.cpp)
+  event_loop_test.cpp
+  thread_test.cpp)
 
 target_link_libraries(signal_tests PRIVATE utils::utils GTest::gtest)
 utils_set_warnings(signal_tests)
