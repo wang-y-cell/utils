@@ -33,50 +33,29 @@ struct receiver {
     mutable std::atomic<int> last{0};
     int calls = 0;
 
-    utils::slots_t<> on_value(int value) {
+    void on_value(int value) {
         last = value;
         ++calls;
-        return {};
     }
 
-    utils::slots_t<> on_value_const(int value) const {
-        last = value;
-        return {};
-    }
+    void on_value_const(int value) const { last = value; }
 
-    utils::slots_t<int> twice(int value) { return value * 2; }
+    int twice(int value) { return value * 2; }
 
-    utils::slots_t<int> twice_const(int value) const { return value * 2; }
+    int twice_const(int value) const { return value * 2; }
 };
 
 } // namespace
 
 // =============================================================================
-// slots_t
+// method_key
 // =============================================================================
-
-TEST(SlotsT, ValueConstructConvertAndGet) {
-    utils::slots_t<int> s(42);
-    EXPECT_EQ(static_cast<int>(s), 42);
-    EXPECT_EQ(s.get(), 42);
-}
-
-TEST(SlotsT, VoidSpecialization) { utils::slots_t<> v; (void)v; }
-
-
-/// =============================================================================
-/// method_key
-/// =============================================================================
 
 class method_key_test {
 public:
-    utils::slots_t<> test_method() {
-        return {};
-    }
+    void test_method() {}
 
-    utils::slots_t<> test_method2() {
-        return {};
-    }
+    void test_method2() {}
 };
 
 
@@ -84,17 +63,17 @@ TEST(MethodKey, ConstructorAndEquality) {
     utils::detail::method_key mk1;
     utils::detail::method_key mk2;
     utils::detail::method_key mk3;
-    mk1.type = std::type_index(typeid(utils::slots_t<>(method_key_test::*)()));
+    mk1.type = utils::detail::type_id_of<decltype(&method_key_test::test_method)>();
     auto pmf = &method_key_test::test_method;
     std::memcpy(mk1.bytes.data(), &pmf, sizeof(pmf));
     mk1.size = static_cast<std::uint8_t>(sizeof(pmf));
 
-    mk2.type = std::type_index(typeid(utils::slots_t<>(method_key_test::*)()));
+    mk2.type = utils::detail::type_id_of<decltype(&method_key_test::test_method)>();
     auto pmf2 = &method_key_test::test_method;
     std::memcpy(mk2.bytes.data(), &pmf2, sizeof(pmf2));
     mk2.size = static_cast<std::uint8_t>(sizeof(pmf2)); 
 
-    mk3.type = std::type_index(typeid(utils::slots_t<>(method_key_test::*)()));
+    mk3.type = utils::detail::type_id_of<decltype(&method_key_test::test_method2)>();
     auto pmf3 = &method_key_test::test_method2;
     std::memcpy(mk3.bytes.data(), &pmf3, sizeof(pmf3));
     mk3.size = static_cast<std::uint8_t>(sizeof(pmf3));
@@ -750,14 +729,8 @@ TEST(Signal, DifferentSlotsDifferentThreads) {
     struct multi {
         std::atomic<int> a{0};
         std::atomic<int> b{0};
-        utils::slots_t<> slot_a(int v) {
-            a = v;
-            return {};
-        }
-        utils::slots_t<> slot_b(int v) {
-            b = v;
-            return {};
-        }
+        void slot_a(int v) { a = v; }
+        void slot_b(int v) { b = v; }
     };
 
     utils::signal<int> sig;
@@ -850,17 +823,6 @@ TEST(Invoke, WptrReceiver) {
 // =============================================================================
 // 补充：公开 API 缺口覆盖
 // =============================================================================
-
-TEST(SlotsT, MoveGetAndAssign) {
-    utils::slots_t<int> a(7);
-    utils::slots_t<int> b;
-    b = a;
-    EXPECT_EQ(b.get(), 7);
-    const utils::slots_t<int> c(9);
-    EXPECT_EQ(c.get(), 9);
-    utils::slots_t<int> d(11);
-    EXPECT_EQ(std::move(d).get(), 11);
-}
 
 TEST(Connection, IdAndDoubleDisconnect) {
     utils::connection empty;

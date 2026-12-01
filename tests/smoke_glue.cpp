@@ -1,4 +1,3 @@
-#include "concurrency/adapters.h"
 #include "memory/memory.h"
 #include "utils.h"
 
@@ -34,43 +33,6 @@ TEST(Glue, Expected) {
     auto chained =
         result<int>{2}.and_then([](int n) -> result<int> { return n + 1; });
     EXPECT_EQ(chained.value_or(0), 3);
-}
-
-TEST(Glue, Executor) {
-    inline_executor inline_ex;
-    int x = 0;
-    inline_ex.post([&] { x = 1; });
-    EXPECT_EQ(x, 1);
-
-    thread_pool pool(2);
-    auto pool_ex = make_executor(pool);
-    std::atomic<int> y{0};
-    pool_ex.post([&] { y = 2; });
-    pool_ex.post([owned = std::make_unique<int>(3), &y] { y = *owned; });
-    pool.wait();
-    EXPECT_EQ(y, 3);
-
-    any_executor any = pool_ex;
-    any.post([&] { y = 4; });
-    pool.wait();
-    EXPECT_EQ(y, 4);
-
-    thread worker;
-    worker.start();
-    for (int i = 0; i < 200 && !worker.is_running(); ++i) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-    event_loop* wloop = worker.loop();
-    ASSERT_NE(wloop, nullptr);
-    ASSERT_TRUE(worker.is_running());
-    auto loop_ex = make_executor(*wloop);
-    std::atomic<int> z{0};
-    loop_ex.post([&] { z = 9; });
-    for (int i = 0; i < 200 && z.load() != 9; ++i) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(5));
-    }
-    EXPECT_EQ(z, 9);
-    worker.stop();
 }
 
 TEST(Glue, Deadline) {
