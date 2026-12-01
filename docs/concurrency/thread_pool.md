@@ -5,14 +5,14 @@
 
 | 项 | 说明 |
 |----|------|
-| 头文件 | [`concurrency/thread_pool.h`](../../concurrency/thread_pool.h) |
+| 头文件 | [`concurrency/thread_pool/thread_pool.h`](../../utils/concurrency/thread_pool/thread_pool.h) |
 | 命名空间 | `utils` |
-| 伞头 | **未**收录于 `utils.h`，需单独 `#include` |
-| 可运行示例 | `demo/concurrency/thread_pool/demo.cpp`（目标：`demo_thread_pool`） |
+| 伞头 | 已由 `utils/utils.h` / `concurrency/concurrency.h` 重导出 |
+| 可运行测试 | `tests/concurrency/thread_pool/thread_pool_test.cpp`（目标：`thread_pool_tests`） |
 
 ```bash
-cmake --build build --target demo_thread_pool
-./build/demo_thread_pool   # Windows: build\demo_thread_pool.exe
+cmake --build build --target thread_pool_tests
+./build/debug/tests/concurrency/thread_pool/thread_pool_tests.exe
 ```
 
 ---
@@ -370,6 +370,5 @@ pool.try_add_task([] {});     // false
 
 ## 相关文件
 
-- 实现：`concurrency/thread_pool.h`
-- 示例：`demo/concurrency/thread_pool/demo.cpp`
-- 测试：`tests/thread_pool_test.cpp`
+- 实现：`utils/concurrency/thread_pool/thread_pool.h`
+- 测试：`tests/concurrency/thread_pool/thread_pool_test.cpp`

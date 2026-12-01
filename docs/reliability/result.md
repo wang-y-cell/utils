@@ -10,11 +10,11 @@
 | 头文件 | [`reliability/expected.h`](../../reliability/expected.h) |
 | 命名空间 | `utils` |
 | 伞头 | 已由 `utils/utils.h` / `reliability/reliability.h` 重导出 |
-| 可运行示例 | `demo/reliability/result/expected_demo.cpp`（目标：`demo_expected`） |
+| 可运行测试 | `tests/reliability/expected_test.cpp`（目标：`reliability_tests`） |
 
 ```bash
-cmake --build build --target demo_expected
-./build/demo_expected   # Windows: build\demo_expected.exe
+cmake --build build --target reliability_tests
+./build/debug/tests/reliability/reliability_tests.exe
 ```
 
 ---
@@ -281,6 +281,5 @@ if (!r) std::cout << r.error().display();  // file:line in func: message
 ## 相关文件
 
 - 实现：`reliability/expected.h`
-- 示例：`demo/reliability/result/expected_demo.cpp`
-- 测试：`tests/expected_test.cpp`
+- 测试：`tests/reliability/expected_test.cpp`
 - 相关：[retry.md](./retry.md)、[time.md](./time.md)

@@ -9,9 +9,15 @@ target_sources(utils INTERFACE
     FILES 
     utils.h
     concurrency/concurrency.h
-    concurrency/signal_and_slots.h
-    concurrency/thread_pool.h
-    concurrency/channel.h
+    concurrency/signal/fwd.h
+    concurrency/signal/method_key.h
+    concurrency/signal/affinity.h
+    concurrency/signal/connection.h
+    concurrency/signal/event_loop.h
+    concurrency/signal/thread.h
+    concurrency/signal/signal.h
+    concurrency/thread_pool/thread_pool.h
+    concurrency/channel/channel.h
     reliability/reliability.h
     reliability/expected.h
     reliability/try.h

@@ -2,6 +2,7 @@
 #define METHOD_KEY_H
 
 #include <array>
+#include <cstring>
 #include <type_traits>
 
 

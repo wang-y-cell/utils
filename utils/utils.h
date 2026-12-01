@@ -10,9 +10,10 @@
  *   #include "reliability/reliability.h"   // 仅可靠性主题
  *   #include "memory/memory.h"              // 仅内存主题
  *
- * 按需另含：
- *   #include "concurrency/signal_and_slots.h"
- *   #include "Tools/runtime_test.h"         // 微基准计时（库目录之外，需额外 include 仓库根）
+ * 并发主题内部再按需细引：
+ *   #include "concurrency/signal/signal.h"
+ *   #include "concurrency/thread_pool/thread_pool.h"
+ *   #include "concurrency/channel/channel.h"
  */
 
 #include "concurrency/concurrency.h"

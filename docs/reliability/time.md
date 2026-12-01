@@ -10,11 +10,11 @@
 | 头文件 | [`reliability/deadline.h`](../../reliability/deadline.h) |
 | 命名空间 | `utils` |
 | 伞头 | 已由 `utils/utils.h` / `reliability/reliability.h` 重导出 |
-| 可运行示例 | `demo/reliability/time/demo.cpp`（目标：`demo_deadline`） |
+| 可运行测试 | `tests/reliability/deadline_test.cpp`（目标：`reliability_tests`） |
 
 ```bash
-cmake --build build --target demo_deadline
-./build/demo_deadline   # Windows: build\demo_deadline.exe
+cmake --build build --target reliability_tests
+./build/debug/tests/reliability/reliability_tests.exe
 ```
 
 ---
@@ -188,6 +188,5 @@ auto r = retry(
 ## 相关文件
 
 - 实现：`reliability/deadline.h`
-- 示例：`demo/reliability/time/demo.cpp`
-- 测试：`tests/deadline_test.cpp`
+- 测试：`tests/reliability/deadline_test.cpp`
 - 相关：[retry.md](./retry.md)、[result.md](./result.md)

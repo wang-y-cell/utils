@@ -37,9 +37,9 @@
 |----|----------|----------------|
 | **0** | Release / 压测速度 | 无记账 |
 | **1** | 本地联调、配 bands | 计数 ±1；allocator 累加 rounding |
-| **2** | `utils_tests`、定位泄漏点 | 哈希表 + `source_location` |
+| **2** | `memory_tests`、定位泄漏点 | 哈希表 + `source_location` |
 
-`utils_tests` 固定为档 **2**。`time_test/memory.cpp`（目标 `time_memory`）：档 **0** 只打耗时，档 **1** 只打浪费（见下文）。
+`memory_tests` 固定为档 **2**。（历史上还有 `time_test/memory.cpp` 的计时/浪费基准，它已随 `time_test/` 目录一起移除；下文保留其输出样例，仅作读数参考。）
 
 ---
 
@@ -55,7 +55,9 @@
 
 只有业务自己的日志。池本身析构静默（即使未归还块也不会告警——这是为速度做的取舍，上线前应用档 1/2 验过）。
 
-### `time_memory` 在档 0 的输出（计时）
+### 历史基准 `time_memory` 在档 0 的输出（计时）
+
+> `time_test/` 已删除，以下为当年基准程序的输出样例，保留用于理解读数方式。
 
 ```text
 fixed 64B, alloc+free immediately  N=200000  (LEAK_CHECK=0 timing)
@@ -73,8 +75,9 @@ fixed 64B, alloc+free immediately  N=200000  (LEAK_CHECK=0 timing)
 编译示例：
 
 ```bash
-cmake --build build --target time_memory
-# 或: g++ -std=c++20 -O2 -I. -DUTILS_POOL_LEAK_CHECK=0 time_test/memory.cpp -o time_memory.exe
+# 基准程序（time_test/memory.cpp）已删除。若要重新测速，可自行按同样场景写一个
+# main，或用测试观察行为：
+cmake --build build --target memory_tests
 ```
 
 ---
@@ -147,7 +150,9 @@ memory_allocator waste: rounding=12347527 (11.776 MB)  class_table=816 (816 B)  
 
 **不要把 `rounding` 与 `class_table` 加在一起**——量纲与含义都不同。
 
-### `time_memory` 在档 1 的输出（只报浪费）
+### 历史基准 `time_memory` 在档 1 的输出（只报浪费）
+
+> 同上：`time_test/` 已删除，样例仅作读数参考。
 
 ```text
 memory_allocator waste  (LEAK_CHECK>=1; rounding vs class_table separate)
@@ -168,9 +173,9 @@ memory_allocator waste  (LEAK_CHECK>=1; rounding vs class_table separate)
 | `default ~4KiB` 跑 MiB | 几乎全走 `new` → rounding=0（未走池化上取整） |
 
 ```bash
+# 基准程序已删除；档 1 诊断现在只能在自己的程序里打开：
 cmake -S . -B build -DUTILS_POOL_LEAK_CHECK=1
-cmake --build build --target time_memory
-# 或: g++ -std=c++20 -O2 -I. -DUTILS_POOL_LEAK_CHECK=1 time_test/memory.cpp -o time_memory_w.exe
+cmake --build build --target memory_tests
 ```
 
 ---
@@ -297,4 +302,4 @@ memory_allocator c(size_class_config::from_bands(
 - 上线用档 **0**；查漏用 **2**；调步长/段数用 **1** 看 rounding vs class_table。
 - `typed_alloc<T>` ≈ SGI `simple_alloc`（静态接口 + 每线程底层池）。
 - `fixed_block_resource` 可选，把 `memory_pool` 接到 `memory_resource`；热路径更推荐直连池。
-- 示例：`demo/memory/demo.cpp`；基准：`time_test/memory.cpp`（目标 `time_memory`；0 计时 / 1 浪费）。
+- 测试：`tests/memory/`（目标 `memory_tests`，固定档 2）。

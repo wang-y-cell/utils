@@ -1,5 +1,12 @@
 # Signal & Slots 使用教程（`utils::signal_and_slots`）
 
+> **状态：重构前原型的文档（待迁移）。**
+> 该模块已拆分为 `utils/concurrency/signal/*.h`（fwd / method_key / affinity / connection /
+> event_loop / thread / signal）与 `utils/concurrency/thread_pool/`、`utils/concurrency/channel/`，
+> 伞头为 `concurrency/concurrency.h`。本文描述的 `concurrency/signal_and_slots.h` 单头文件
+> 只以仓库根 `signal_and_slots.h` 的形式保留给外部引用，库内已不再使用；
+> 对应的 `time_test/` 基准与 `tests/signal_and_slots_test.cpp` 已删除。
+
 轻量信号/槽与事件循环，C++20，header-only。  
 接收者必须用智能指针；跨线程亲和在 **connect 时绑定 `thread*`**，并写入全局亲和表。
 
@@ -8,11 +15,11 @@
 | 头文件 | [`concurrency/signal_and_slots.h`](../../concurrency/signal_and_slots.h) |
 | 命名空间 | `utils` |
 | 依赖 | [`reliability/expected.h`](../../reliability/expected.h)（`result<T>`） |
-| 可运行示例 | `demo/concurrency/signal_and_slots/sample.cpp`（目标：`demo_signal`） |
+| 可运行示例 | 已删除（原型模块，见文首状态说明） |
 
 ```bash
-cmake --build build --target demo_signal
-./build/demo_signal   # Windows: build\demo_signal.exe
+# 原型示例 sample.cpp 与 demo_signal 目标已随 demo/ 一起删除
+# （无对应可运行产物）
 ```
 
 手工编译时把**工程根目录**加入 include（不要只 `-I concurrency`）：
@@ -411,6 +418,6 @@ loop.process_events(std::chrono::milliseconds(100)); // 可候定时器
 
 ## 相关文件
 
-- 实现：[`concurrency/signal_and_slots.h`](../../concurrency/signal_and_slots.h)
-- 示例：`demo/concurrency/signal_and_slots/sample.cpp`
-- 测试：`tests/signal_and_slots_test.cpp`
+- 实现：[`signal_and_slots.h`](../../signal_and_slots.h)（重构前原型，保留旧路径）
+- 示例：已删除（原型模块）
+- 测试：已删除；新模块测试见 `tests/concurrency/signal/`

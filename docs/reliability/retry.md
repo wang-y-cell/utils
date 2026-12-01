@@ -11,11 +11,11 @@
 | 命名空间 | `utils` |
 | 依赖 | `expected.h`、`deadline.h`、`<stop_token>` |
 | 伞头 | 已由 `utils/utils.h` / `reliability/reliability.h` 重导出 |
-| 可运行示例 | `demo/reliability/retry/demo.cpp`（目标：`demo_retry`） |
+| 可运行测试 | `tests/reliability/retry_test.cpp`（目标：`reliability_tests`） |
 
 ```bash
-cmake --build build --target demo_retry
-./build/demo_retry   # Windows: build\demo_retry.exe
+cmake --build build --target reliability_tests
+./build/debug/tests/reliability/reliability_tests.exe
 ```
 
 ---
@@ -233,6 +233,5 @@ pool.add_task([&] {
 ## 相关文件
 
 - 实现：`reliability/retry.h`
-- 示例：`demo/reliability/retry/demo.cpp`
-- 测试：`tests/retry_test.cpp`
+- 测试：`tests/reliability/retry_test.cpp`
 - 相关：[result.md](./result.md)、[time.md](./time.md)

@@ -44,4 +44,10 @@ C++20 **header-only** 工具库，面向日常业务里的并发、错误处理�
 
 - [Memory Pool / Allocator / Object Pool](./docs/memory/memory.md)
 
-可运行示例见 [Demo 指南](./demo/README.md)。
+可运行示例已随 `demo/` 移除；用法见上面各主题文档，行为验证看 `tests/`：
+
+```bash
+cmake --preset debug
+cmake --build --preset debug
+ctest --preset debug --output-on-failure
+```

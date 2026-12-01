@@ -20,8 +20,13 @@ function(utils_set_warnings target)
   endif()
 endfunction()
 
-function(utils_add_exe name)
+# 统一的 gtest 测试目标：main() 由 gtest_main 提供，测试用例自动注册进 ctest。
+# 调用方目录需先 include(GoogleTest)（tests/CMakeLists.txt 已做）。
+function(utils_add_test name)
   add_executable(${name} ${ARGN})
-  target_link_libraries(${name} PRIVATE utils::utils)
+  target_link_libraries(${name} PRIVATE utils::utils GTest::gtest_main)
+  target_compile_definitions(${name} PRIVATE
+    UTILS_POOL_LEAK_CHECK=${UTILS_TEST_LEAK_CHECK})
   utils_set_warnings(${name})
+  gtest_discover_tests(${name} DISCOVERY_MODE PRE_TEST)
 endfunction()

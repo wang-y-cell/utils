@@ -1,24 +1,21 @@
-# 只声明测试产物；gtest 由 third_party/ 保证存在
-add_executable(utils_tests
-  main.cpp
-  channel_test.cpp
-  deadline_test.cpp
-  expected_test.cpp
-  memory_allocator_test.cpp
-  memory_pool_test.cpp
-  object_pool_test.cpp
-  retry_test.cpp
-  signal_and_slots_test.cpp
-  smoke_glue.cpp
-  thread_pool_test.cpp)
-
-target_link_libraries(utils_tests PRIVATE utils::utils GTest::gtest)
-target_compile_definitions(utils_tests PRIVATE
-  UTILS_POOL_LEAK_CHECK=${UTILS_TEST_LEAK_CHECK})
-utils_set_warnings(utils_tests)
+# 测试总入口：只做分发，测试产物由各模块子目录声明
+#
+# 目录结构与库一一对应：
+#   tests/concurrency/signal/        ← utils/concurrency/signal/*.h
+#   tests/concurrency/thread_pool/   ← utils/concurrency/thread_pool/thread_pool.h
+#   tests/concurrency/channel/       ← utils/concurrency/channel/channel.h
+#   tests/reliability/               ← utils/reliability/*.h
+#   tests/memory/                    ← utils/memory/*.h
+#   tests/smoke/                     ← 伞头 utils.h 的接线冒烟
+#
+# main() 由 GTest::gtest_main 提供，不要再放 main.cpp。
+# gtest 的目标由 third_party/ 保证存在（见 cmake/UtilsTargets.cmake 的 utils_add_test）。
 
 include(GoogleTest)
-gtest_discover_tests(utils_tests DISCOVERY_MODE PRE_TEST)
 
-# signal/ 子目录：正在重构中的信号与槽模块，独立成 target（见 tests/signal/CMakeLists.txt）
-add_subdirectory(signal)
+add_subdirectory(concurrency/signal)
+add_subdirectory(concurrency/thread_pool)
+add_subdirectory(concurrency/channel)
+add_subdirectory(reliability)
+add_subdirectory(memory)
+add_subdirectory(smoke)

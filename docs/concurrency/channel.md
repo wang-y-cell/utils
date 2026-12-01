@@ -7,14 +7,14 @@
 
 | 项 | 说明 |
 |----|------|
-| 头文件 | [`concurrency/channel.h`](../../concurrency/channel.h) |
+| 头文件 | [`concurrency/channel/channel.h`](../../utils/concurrency/channel/channel.h) |
 | 命名空间 | `utils` |
 | 伞头 | 已由 `utils/utils.h` / `concurrency/concurrency.h` 重导出 |
-| 可运行示例 | `demo/concurrency/channel/demo.cpp`（目标：`demo_channel`） |
+| 可运行测试 | `tests/concurrency/channel/channel_test.cpp`（目标：`channel_tests`） |
 
 ```bash
-cmake --build build --target demo_channel
-./build/demo_channel   # Windows: build\demo_channel.exe
+cmake --build build --target channel_tests
+./build/debug/tests/concurrency/channel/channel_tests.exe
 ```
 
 ---
@@ -262,6 +262,5 @@ while (auto v = results.recv()) {
 
 ## 相关文件
 
-- 实现：`concurrency/channel.h`
-- 示例：`demo/concurrency/channel/demo.cpp`
-- 测试：`tests/channel_test.cpp`
+- 实现：`utils/concurrency/channel/channel.h`
+- 测试：`tests/concurrency/channel/channel_test.cpp`

@@ -22,10 +22,3 @@ if(UTILS_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
 
-if(UTILS_BUILD_DEMOS)
-  add_subdirectory(demo)
-endif()
-
-if(UTILS_BUILD_BENCH)
-  add_subdirectory(time_test)
-endif()
