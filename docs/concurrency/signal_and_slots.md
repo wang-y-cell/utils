@@ -1,18 +1,16 @@
 # Signal & Slots 使用教程（`utils::signal_and_slots`）
 
-> **状态：重构前原型的文档（待迁移）。**
-> 该模块已拆分为 `utils/concurrency/signal/*.h`（fwd / method_key / affinity / connection /
-> event_loop / thread / signal）与 `utils/concurrency/thread_pool/`、`utils/concurrency/channel/`，
-> 伞头为 `concurrency/concurrency.h`。本文描述的 `concurrency/signal_and_slots.h` 单头文件
-> 只以仓库根 `signal_and_slots.h` 的形式保留给外部引用，库内已不再使用；
-> 对应的 `time_test/` 基准与 `tests/signal_and_slots_test.cpp` 已删除。
+> **状态：模块已拆分为 `utils/concurrency/signal/*.h`**（fwd / method_key / affinity /
+> connection / event_loop / work_thread / signal / invoke），伞头为 `concurrency/concurrency.h`。
+> 重构前的单头文件 `signal_and_slots.h` 已删除；`invoke` 见 `concurrency/signal/invoke.h`。
+> 测试见 `tests/concurrency/signal/`。
 
 轻量信号/槽与事件循环，C++20，header-only。  
 接收者必须用智能指针；跨线程亲和在 **connect 时绑定 `thread*`**，并写入全局亲和表。
 
 | 项 | 说明 |
 |----|------|
-| 头文件 | [`concurrency/signal_and_slots.h`](../../concurrency/signal_and_slots.h) |
+| 头文件 | `concurrency/signal/*.h`（`signal.h` / `invoke.h` / `work_thread.h` / `event_loop.h` …） |
 | 命名空间 | `utils` |
 | 依赖 | [`reliability/expected.h`](../../reliability/expected.h)（`result<T>`） |
 | 可运行示例 | 已删除（原型模块，见文首状态说明） |
@@ -189,7 +187,7 @@ Tips：
 ## 4. 教程 A：同线程按钮与窗口
 
 ```cpp
-#include "concurrency/signal_and_slots.h"
+#include "concurrency/concurrency.h"
 using namespace utils;
 
 class Button {
@@ -418,6 +416,6 @@ loop.process_events(std::chrono::milliseconds(100)); // 可候定时器
 
 ## 相关文件
 
-- 实现：[`signal_and_slots.h`](../../signal_and_slots.h)（重构前原型，保留旧路径）
+- 实现：[`utils/concurrency/signal/`](../../concurrency/signal/)（fwd / method_key / affinity / connection / event_loop / work_thread / signal / invoke）
 - 示例：已删除（原型模块）
 - 测试：已删除；新模块测试见 `tests/concurrency/signal/`

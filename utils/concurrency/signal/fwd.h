@@ -1,7 +1,12 @@
 #ifndef FWD_H
 #define FWD_H
 
+#include <memory>
+
 namespace utils {
+
+template<class T> using sptr = std::shared_ptr<T>;
+template<class T> using wptr = std::weak_ptr<T>;
 
 class work_thread;
 class event_loop;
@@ -26,6 +31,7 @@ inline thread_local event_loop* tls_current_loop = nullptr;
 当主线程: main()运行一个事件循环,上面两个值就不同,所以要分开
 */
 
+////返回当前os线程指向哪个work_thread线程对象,为nullptr表示主线程
 inline work_thread* current_thread() noexcept {
     return tls_current_thread;
 }

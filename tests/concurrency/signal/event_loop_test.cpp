@@ -480,10 +480,15 @@ TEST(EventLoopStress, DoubleRunRace) {
         event_loop loop;
         std::atomic<int> ran{0};
 
-        std::thread a([&] { loop.run(); });
-        std::thread b([&] { loop.run(); });
+        // 必须等"输家"的 run() 返回之后再 stop()：
+        // 否则输家可能在 stop() 之后才进入 run()，那时它会把这个 loop 当作
+        // 一次"重启"重新泵起来，join() 就永远等不到了。
+        std::atomic<bool> a_done{false}, b_done{false};
+        std::thread a([&] { loop.run(); a_done.store(true); });
+        std::thread b([&] { loop.run(); b_done.store(true); });
 
-        if (!wait_until([&] { return loop.is_pumping(); }, 1000ms)) {
+        if (!wait_until([&] { return a_done.load() != b_done.load(); }, 2000ms)) {
+            loop.stop();
             a.join();
             b.join();
             continue;
@@ -772,11 +777,17 @@ TEST(EventLoopSoak, DoubleRunRaceHeavy) {
 
     for (int round = 0; round < kRounds; ++round) {
         event_loop loop;
+        std::atomic<int> finished{0};
         std::vector<std::thread> racers;
         for (int r = 0; r < kRacers; ++r) {
-            racers.emplace_back([&] { loop.run(); });
+            racers.emplace_back([&] {
+                loop.run();
+                finished.fetch_add(1);
+            });
         }
-        if (!wait_until([&] { return loop.is_pumping(); }, 1000ms)) {
+        // 等 kRacers-1 个输家返回（只剩一个泵者），避免"晚到的 run()"把 loop 重启
+        if (!wait_until([&] { return finished.load() >= kRacers - 1; }, 2000ms)) {
+            loop.stop();
             for (auto &t : racers) t.join();
             continue;
         }

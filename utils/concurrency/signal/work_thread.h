@@ -42,6 +42,12 @@ public:
             _state.store(state::idle);
             throw;
         }
+        // 必须等 run() 真正开始泵送再返回，否则会出现"stop 被吞掉"的竞态：
+        //   start() 返回后线程可能还没进 run()；此时 stop() 已把 _running 置 false 并 ++epoch，
+        //   随后 run() 又打开 _running、抓取"stop 之后"的 epoch → 永不退出 → join() 卡死。
+        while(!loop->is_pumping()) {
+            std::this_thread::yield();
+        }
         _state.store(state::running);
     }
 

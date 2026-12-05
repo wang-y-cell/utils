@@ -21,7 +21,7 @@
 #include <type_traits>
 #include <vector>
 
-#include "concurrency/signal/thread.h"
+#include "concurrency/signal/work_thread.h"
 
 #include <gtest/gtest.h>
 
