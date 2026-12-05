@@ -144,6 +144,36 @@ void bind_slot_affinity(const sptr<Recv>& receiver, method_pointer method, work_
     return;
     bind_slot_affinity(locked, method, t);
     }
+
+/// @brief 清除某个接收者的所有槽绑定，并顺手回收已失效的条目
+inline void clear_slot_affinity(const void* receiver) {
+    std::lock_guard<std::mutex> lock(detail::affinity_mutex());
+    auto& outer = detail::affinity_bindings();
+    if(receiver) outer.erase(receiver);
+
+    for(auto oit = outer.begin(); oit != outer.end();) {
+        auto& inner = oit->second;
+        for(auto mit = inner.begin(); mit != inner.end();) {
+            const detail::affinity_value& v = mit->second;
+            const bool dead_receiver = v.has_receiver_alive && v.receiver_alive.expired();
+            const bool dead_target = v.target_alive.expired();
+            if(dead_receiver || dead_target) mit = inner.erase(mit);
+            else ++mit;
+        }
+        if(inner.empty()) oit = outer.erase(oit);
+        else ++oit;
+    }
+}
+
+template<class Recv>
+void clear_slot_affinity(const std::shared_ptr<Recv>& receiver) {
+    if(receiver) clear_slot_affinity(static_cast<const void*>(receiver.get()));
+}
+
+template<class Recv>
+void clear_slot_affinity(const std::weak_ptr<Recv>& receiver) {
+    if(auto locked = receiver.lock()) clear_slot_affinity(static_cast<const void*>(locked.get()));
+}
 } //namespace utils
 
 #endif

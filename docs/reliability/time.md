@@ -7,7 +7,7 @@
 
 | 项 | 说明 |
 |----|------|
-| 头文件 | [`reliability/deadline.h`](../../reliability/deadline.h) |
+| 头文件 | [`reliability/deadline.h`](../../utils/reliability/deadline.h) |
 | 命名空间 | `utils` |
 | 伞头 | 已由 `utils/utils.h` / `reliability/reliability.h` 重导出 |
 | 可运行测试 | `tests/reliability/deadline_test.cpp`（目标：`reliability_tests`） |

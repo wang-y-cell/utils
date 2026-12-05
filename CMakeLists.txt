@@ -22,3 +22,9 @@ if(UTILS_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
 
+if(MAIN_TEST)
+  add_executable(main_test main.cpp)
+  target_link_libraries(main_test PRIVATE utils::utils)
+  utils_set_warnings(main_test)
+endif()
+

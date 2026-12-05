@@ -215,3 +215,72 @@ TEST_F(AffinityTest, ClearingBindingsEmptiesTable) {
     utils::detail::affinity_bindings().clear();
     EXPECT_TRUE(utils::detail::affinity_bindings().empty());
 }
+
+// ===========================================================================
+// find_slot_affinity / clear_slot_affinity
+// ===========================================================================
+
+TEST_F(AffinityTest, FindReturnsBoundThread) {
+    auto alive = std::make_shared<int>(1);
+    receiver_a r;
+    auto *t = make_fake_thread(0x1000);
+
+    utils::detail::affinity_upsert(&r, &receiver_a::slot, t,
+                                   std::weak_ptr<void>(alive), false, {});
+
+    EXPECT_EQ(utils::find_slot_affinity(static_cast<const void *>(&r),
+                                        &receiver_a::slot), t);
+    EXPECT_EQ(utils::find_slot_affinity(static_cast<const void *>(&r),
+                                        &receiver_a::other), nullptr);
+}
+
+TEST_F(AffinityTest, FindReturnsNullWhenTargetDead) {
+    receiver_a r;
+    auto *t = make_fake_thread(0x1000);
+    std::weak_ptr<void> dead;
+    {
+        auto alive = std::make_shared<int>(1);
+        dead = alive;
+    } // alive 销毁 → 目标线程判定失效
+
+    utils::detail::affinity_upsert(&r, &receiver_a::slot, t, dead, false, {});
+    EXPECT_EQ(utils::find_slot_affinity(static_cast<const void *>(&r),
+                                        &receiver_a::slot), nullptr);
+}
+
+TEST_F(AffinityTest, ClearRemovesReceiverBindings) {
+    auto alive = std::make_shared<int>(1);
+    receiver_a r;
+    auto *t = make_fake_thread(0x1000);
+
+    utils::detail::affinity_upsert(&r, &receiver_a::slot, t,
+                                   std::weak_ptr<void>(alive), false, {});
+    utils::detail::affinity_upsert(&r, &receiver_a::other, t,
+                                   std::weak_ptr<void>(alive), false, {});
+    ASSERT_EQ(utils::find_slot_affinity(static_cast<const void *>(&r),
+                                        &receiver_a::slot), t);
+
+    utils::clear_slot_affinity(static_cast<const void *>(&r));
+
+    EXPECT_EQ(utils::find_slot_affinity(static_cast<const void *>(&r),
+                                        &receiver_a::slot), nullptr);
+    EXPECT_EQ(utils::find_slot_affinity(static_cast<const void *>(&r),
+                                        &receiver_a::other), nullptr);
+}
+
+TEST_F(AffinityTest, ClearDropsDeadEntries) {
+    receiver_a a, b;
+    auto *t = make_fake_thread(0x1000);
+    std::weak_ptr<void> dead;
+    {
+        auto alive = std::make_shared<int>(1);
+        dead = alive;
+    }
+    utils::detail::affinity_upsert(&a, &receiver_a::slot, t, dead, false, {});
+    utils::detail::affinity_upsert(&b, &receiver_a::slot, t, dead, false, {});
+
+    // 清理 a 时应当顺手把已失效的条目都回收（包括 b 的）
+    utils::clear_slot_affinity(static_cast<const void *>(&a));
+    EXPECT_EQ(utils::find_slot_affinity(static_cast<const void *>(&b),
+                                        &receiver_a::slot), nullptr);
+}

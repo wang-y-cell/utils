@@ -5,12 +5,12 @@
 
 | 组件 | 适用 | 头文件 |
 |------|------|--------|
-| `memory_pool` | 固定块、极致速度 | [`memory/memory_pool.h`](../../memory/memory_pool.h) |
-| `memory_allocator` | 连续区间、多变尺寸 | [`memory/memory_allocator.h`](../../memory/memory_allocator.h) |
-| `typed_alloc<T>` | 按类型分配；TLS 底层池 | [`memory/typed_alloc.h`](../../memory/typed_alloc.h) |
-| `object_pool<T>` | 固定类型 + 构造/析构 | [`memory/object_pool.h`](../../memory/object_pool.h) |
-| `_KB` / `_MB` / … | 1024 进制字面量 | [`memory/byte_literals.h`](../../memory/byte_literals.h) |
-| 伞头 | | [`memory/memory.h`](../../memory/memory.h) |
+| `memory_pool` | 固定块、极致速度 | [`memory/memory_pool.h`](../../utils/memory/memory_pool.h) |
+| `memory_allocator` | 连续区间、多变尺寸 | [`memory/memory_allocator.h`](../../utils/memory/memory_allocator.h) |
+| `typed_alloc<T>` | 按类型分配；TLS 底层池 | [`memory/typed_alloc.h`](../../utils/memory/typed_alloc.h) |
+| `object_pool<T>` | 固定类型 + 构造/析构 | [`memory/object_pool.h`](../../utils/memory/object_pool.h) |
+| `_KB` / `_MB` / … | 1024 进制字面量 | [`memory/byte_literals.h`](../../utils/memory/byte_literals.h) |
+| 伞头 | | [`memory/memory.h`](../../utils/memory/memory.h) |
 
 **选型：** 尺寸落在连续区间 → `memory_allocator`；少数离散尺寸 / 固定类型 → 多个 `memory_pool` 或 `object_pool`。
 
@@ -269,7 +269,7 @@ auto s = objs.acquire("hi");
 
 预设：`balanced` / `dense_small` / `compact`。
 
-字节字面量（1024 进制）见 [`memory/byte_literals.h`](../../memory/byte_literals.h)，伞头已包含：
+字节字面量（1024 进制）见 [`memory/byte_literals.h`](../../utils/memory/byte_literals.h)，伞头已包含：
 
 ```cpp
 using namespace utils::byte_literals;  // 或 using namespace utils;

@@ -7,7 +7,7 @@
 
 | 项 | 说明 |
 |----|------|
-| 头文件 | [`reliability/retry.h`](../../reliability/retry.h) |
+| 头文件 | [`reliability/retry.h`](../../utils/reliability/retry.h) |
 | 命名空间 | `utils` |
 | 依赖 | `expected.h`、`deadline.h`、`<stop_token>` |
 | 伞头 | 已由 `utils/utils.h` / `reliability/reliability.h` 重导出 |

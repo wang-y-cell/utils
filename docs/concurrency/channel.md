@@ -1,7 +1,7 @@
 # channel 使用教程（`utils::channel`）
 
 进程内线程间**消息管道**：有界/无界队列，偏数据流与背压。  
-事件回调、对象亲和请用 [signal_and_slots](./signal_and_slots.md)；后台跑任务用 [thread_pool](./thread_pool.md)。
+事件回调、对象亲和请用 [signal](./signal.md)；后台跑任务用 [thread_pool](./thread_pool.md)。
 
 本文以**怎么用**为主：可行操作、异常 Tips、分场景教程。
 
@@ -101,7 +101,7 @@ cmake --build build --target channel_tests
 |----------|------|----------|
 | `close` 后不再 `recv` | 队列残留数据被丢在语义上「没人读」 | `while (auto v = ch.recv()) { ... }` |
 | 有界 channel + 多生产者，消费者很慢还狂 `send` | 生产者线程**长期阻塞** | `try_send` 背压，或加大容量/加快消费 |
-| 把 channel 当信号槽 | 没有「接收者对象 / 亲和线程」 | 事件用 `signal_and_slots` |
+| 把 channel 当信号槽 | 没有「接收者对象 / 亲和线程」 | 事件用 `signal` |
 | 多个消费者同时 `recv` 当「单消费者协议」 | 实现上有锁能跑，但消息会被分走，难推理 | 文档约定按 **MPSC（多产单消）** 来用 |
 | `try_recv` 得到 `nullopt` 就以为关闭了 | 可能只是暂时空 | 要结束看 `closed()` 或阻塞 `recv` 排空 |
 
@@ -245,7 +245,7 @@ while (auto v = results.recv()) {
 | 同进程传几个整数 | A：`send` / `recv` |
 | 限流管道 | B：有界 + `try_send` |
 | 多线程汇总结果 | C 或 D：多 `send` → `close` → 排空 |
-| UI 事件回调 | 别用 channel → [signal_and_slots](./signal_and_slots.md) |
+| UI 事件回调 | 别用 channel → [signal](./signal.md) |
 | 只想跑任务不要消息 | [thread_pool](./thread_pool.md) |
 
 ---
@@ -254,7 +254,7 @@ while (auto v = results.recv()) {
 
 | 需求 | 选 |
 |------|----|
-| 谁通知谁（对象、槽、线程亲和） | signal_and_slots |
+| 谁通知谁（对象、槽、线程亲和） | signal |
 | 生产者 → 消费者的数据队列 | **channel** |
 | 一批可调用丢到后台跑 | thread_pool |
 

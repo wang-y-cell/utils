@@ -7,7 +7,7 @@
 
 | 项 | 说明 |
 |----|------|
-| 头文件 | [`reliability/expected.h`](../../reliability/expected.h) |
+| 头文件 | [`reliability/expected.h`](../../utils/reliability/expected.h) |
 | 命名空间 | `utils` |
 | 伞头 | 已由 `utils/utils.h` / `reliability/reliability.h` 重导出 |
 | 可运行测试 | `tests/reliability/expected_test.cpp`（目标：`reliability_tests`） |

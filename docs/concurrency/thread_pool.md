@@ -123,7 +123,7 @@ cmake --build build --target thread_pool_tests
 | `resize(0)` 以为关掉池子 | 实际变成 **1** 个 worker | 关池用 `shutdown` |
 | 缩容后立刻断言 `thread_count() == n` | 可能仍大于目标（有人在干活） | 缩容惰性；空闲后才退出，或 `wait` 后再看 |
 | 在已销毁/`shutdown` 的池上继续用 future 以外的池接口 | UB / 异常 | 先保证池活着；future 可在任务已入队后 `get` |
-| 把线程池当 `event_loop` / 信号槽亲和线程 | 概念混用 | 池子跑无状态任务；有对象亲和用 `signal_and_slots` / `worker_thread` |
+| 把线程池当 `event_loop` / 信号槽亲和线程 | 概念混用 | 池子跑无状态任务；有对象亲和用 `signal` / `work_thread` |
 
 ### 3.2 容易误解的行为（Tips）
 

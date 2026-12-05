@@ -8,6 +8,7 @@ endif()
 option(UTILS_BUILD_TESTS "Build utils_tests"       ${_utils_default})
 option(UTILS_INSTALL     "Generate install/export"  ${_utils_default})
 option(UTILS_WERROR      "Warnings as errors (CI)"  OFF)
+option(MAIN_TEST         "main.cpp test" OFF)
 
 set(UTILS_POOL_LEAK_CHECK 0 CACHE STRING "对外档位 0/1/2")
 set(UTILS_TEST_LEAK_CHECK 2 CACHE STRING "测试档位 0/1/2")
