@@ -28,3 +28,6 @@ if(MAIN_TEST)
   utils_set_warnings(main_test)
 endif()
 
+if(UTILS_BUILD_BENCH)
+  add_subdirectory(bench/signal_vs_qt)
+endif()
